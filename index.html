@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCIP L100 concept dictionary</title>
+<meta name="claude:search" content="A study app for the Saviynt SCIP L100 (IGA Level 100) exam: a searchable dictionary of 55 Saviynt Identity Cloud concepts across the nine blueprint sections, each with a definition, configuration path, exam trap and practice questions with revealable answers. Includes instant search with highlighting, section filters, a quiz mode, bookmarks and mastery tracking. Works like a flashcard deck or exam question bank.">
+<meta name="description" content="Saviynt SCIP L100 master concept dictionary and exam question bank">
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top" id="top">
+  <div class="top-row">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open sections" aria-controls="sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="brand" href="#" id="brandLink" aria-label="SCIP L100 home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e6f5c8"/><path d="M9 22V10h5.5a4 4 0 010 8H9m7 4l7-12" stroke="#00463c" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>SCIP L100</span>
+    </a>
+    <div class="search">
+      <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search concepts and questions" aria-label="Search concepts and questions">
+      <kbd class="slash" aria-hidden="true">/</kbd>
+      <button class="clear" id="clearBtn" aria-label="Clear search" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modes" role="tablist" aria-label="Mode">
+      <button role="tab" class="mode on" data-mode="dict" aria-selected="true">Dictionary</button>
+      <button role="tab" class="mode" data-mode="quiz" aria-selected="false">Quiz</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle dark or light theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 109 9 7 7 0 01-9-9z"/></svg>
+    </button>
+  </div>
+  <div class="chips" id="chips" role="toolbar" aria-label="Quick filters">
+    <button class="chip on" data-f="all">All</button>
+    <button class="chip" data-f="concepts">Dictionary Concepts</button>
+    <button class="chip" data-f="questions">Exam Questions</button>
+    <button class="chip" data-f="scenario">Scenario-Based</button>
+    <button class="chip" data-f="bookmarked">Bookmarked</button>
+    <button class="chip" data-f="unmastered">Unmastered</button>
+  </div>
+  <nav class="pills" id="pills" aria-label="Sections"></nav>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Blueprint sections">
+    <div class="side-head">
+      <strong>Blueprint sections</strong>
+      <button class="icon-btn close-side" id="closeSide" aria-label="Close sections">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="overall" id="overall"></div>
+    <ul class="sec-list" id="secList"></ul>
+    <p class="side-note">Content is grounded in the Saviynt IGA L100 Lecture and Lab manuals. Items marked <span class="badge verify">Verify</span> go beyond the manuals; check them against Saviynt documentation.</p>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main id="main" tabindex="-1">
+    <div class="status" id="status" aria-live="polite"></div>
+    <div id="view"><p class="loading">Loading the concept dictionary…</p></div>
+  </main>
+</div>
+
+<script src="data/sections-1-to-3.js"></script>
+<script src="data/sections-4-to-6.js"></script>
+<script src="data/sections-7-to-9.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
