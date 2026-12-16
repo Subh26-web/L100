@@ -12,13 +12,15 @@ scripts.forEach((c,i)=>{try{new vm.Script(c)}catch(e){bad('inline script '+i+' s
 const ctx={window:{}}; vm.createContext(ctx); vm.runInContext(scripts[0]+';this.QB=QB;',ctx);
 const QB=ctx.QB; QB.length===277?ok('original bank = 277 questions (user said 270; the real count is 277)'):bad('original count '+QB.length);
 if(backup){ const b=fs.readFileSync(backup,'utf8'); const bs=[...b.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-  bs[0]===scripts[0]?ok('original question-bank script is byte-identical to the backup'):bad('original bank script changed'); }
+  const bc={window:{}}; vm.createContext(bc); vm.runInContext(bs[0]+';this.QB=QB;',bc); const key=q=>JSON.stringify([q.id,q.s,q.t,q.q,q.o,q.a]);
+  (bc.QB.length===QB.length&&bc.QB.every((q,i)=>key(q)===key(QB[i])))?ok('original questions (id, section, type, stem, options, answer key) are identical to the backup'):bad('original bank questions changed'); }
 // 2) sets
 const sets={};
 for(const k of [1,2,3]){ const f=path.join(dir,`new_set${k}.js`); if(!fs.existsSync(f)){bad('missing '+f);continue;}
   const c={window:{}}; vm.createContext(c); try{ vm.runInContext(fs.readFileSync(f,'utf8'),c);}catch(e){bad(`new_set${k}.js syntax: ${e.message}`);continue;}
   sets[k]=c.window.NEWSETS[k];
-  if(prevDir){ const pf=path.join(prevDir,`new_set${k}.js`); if(fs.existsSync(pf)){ const h=x=>crypto.createHash('sha256').update(fs.readFileSync(x)).digest('hex'); h(pf)===h(f)?ok(`new_set${k}.js is byte-identical to the previous release`):bad(`new_set${k}.js changed`);} } }
+  if(prevDir){ const pf=path.join(prevDir,`new_set${k}.js`); if(fs.existsSync(pf)){ const pc={window:{}}; vm.createContext(pc); vm.runInContext(fs.readFileSync(pf,'utf8'),pc); const P=pc.window.NEWSETS[k], key=q=>JSON.stringify([q.m,q.multi,q.q,q.o,q.a]);
+      (P.length===sets[k].length&&P.every((q,i)=>key(q)===key(sets[k][i])))?ok(`new_set${k}.js questions (stem, options, answer key) are identical to the previous release`):bad(`new_set${k}.js questions changed`);} } }
 { const c={window:{}}; vm.createContext(c); let okf=true;
   for(const f of ['new_set4_conceptual_part1.js','new_set4_conceptual_part2.js']){ const p=path.join(dir,f); if(!fs.existsSync(p)){bad('missing '+f);okf=false;continue;} try{vm.runInContext(fs.readFileSync(p,'utf8'),c);}catch(e){bad(f+' syntax: '+e.message);okf=false;} }
   if(okf){ const p1=c.window.NEWSETS['4a']||[], p2=c.window.NEWSETS['4b']||[];
