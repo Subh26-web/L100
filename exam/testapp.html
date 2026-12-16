@@ -128,9 +128,14 @@ label.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;user-sel
 .hide{display:none!important}
 /* ===== New Sets (added 2026-12) ===== */
 .nset-sec{--sa:#0284c7;border:2px solid var(--sa);border-radius:16px;padding:18px;margin:30px 0;background:var(--surface);box-shadow:var(--shadow)}
-.nset-sec.s1{--sa:#0284c7}.nset-sec.s2{--sa:#d97706}.nset-sec.s3{--sa:#be123c}
-:root[data-theme="dark"] .nset-sec.s1{--sa:#38bdf8}:root[data-theme="dark"] .nset-sec.s2{--sa:#fbbf24}:root[data-theme="dark"] .nset-sec.s3{--sa:#fb7185}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nset-sec.s1{--sa:#38bdf8}:root:not([data-theme="light"]) .nset-sec.s2{--sa:#fbbf24}:root:not([data-theme="light"]) .nset-sec.s3{--sa:#fb7185}}
+.nset-sec.s1{--sa:#0284c7}.nset-sec.s2{--sa:#d97706}.nset-sec.s3{--sa:#be123c}.nset-sec.s4{--sa:#047857}
+.nset-sec.s4{border-width:3px}
+.final-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.nset-sec .actions .btn{min-height:42px}
+@media (max-width:560px){.nset-sec{padding:14px}.nset-sec .actions .btn{width:100%;justify-content:center}.nset-sec .actions .spacer{display:none}.g9{grid-template-columns:1fr 1fr}.nset-sec h2{font-size:18px}}
+@media (max-width:380px){.g9{grid-template-columns:1fr}}
+:root[data-theme="dark"] .nset-sec.s1{--sa:#38bdf8}:root[data-theme="dark"] .nset-sec.s2{--sa:#fbbf24}:root[data-theme="dark"] .nset-sec.s3{--sa:#fb7185}:root[data-theme="dark"] .nset-sec.s4{--sa:#34d399}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nset-sec.s1{--sa:#38bdf8}:root:not([data-theme="light"]) .nset-sec.s2{--sa:#fbbf24}:root:not([data-theme="light"]) .nset-sec.s3{--sa:#fb7185}:root:not([data-theme="light"]) .nset-sec.s4{--sa:#34d399}}
 .nset-head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .nset-badge{display:inline-block;background:var(--sa);color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;padding:4px 10px;border-radius:99px;white-space:nowrap}
 :root[data-theme="dark"] .nset-badge{color:#0f1420}
@@ -1873,6 +1878,8 @@ ref:"Lecture › Admin Functions › Troubleshooting"}
 <script src="new_set1.js"></script>
 <script src="new_set2.js"></script>
 <script src="new_set3.js"></script>
+<script src="new_set4_conceptual_part1.js"></script>
+<script src="new_set4_conceptual_part2.js"></script>
 <script>
 // ============================================================================
 //  APP ENGINE
@@ -1913,21 +1920,26 @@ const BYID = {}; QB.forEach(q=>BYID[q.id]=q);
 const NEW_SETS = [
   {k:1, title:'Granular Config, Defaults & Navigation Traps', blurb:'Exact screens, default thresholds, prerequisite combinations, object ownership and subtle UI behaviour.'},
   {k:2, title:'Twisted Troubleshooting & "What Broke?" Scenarios', blurb:'Every item starts from a real symptom. Find the root cause, not the nearest buzzword.'},
-  {k:3, title:'Scorpion-Style Exam Twists & Cross-Module Traps', blurb:'NOT/EXCEPT wording, "what happens next" chains and look-alike comparisons across modules.'}
+  {k:3, title:'Scorpion-Style Exam Twists & Cross-Module Traps', blurb:'NOT/EXCEPT wording, "what happens next" chains and look-alike comparisons across modules.'},
+  {k:4, final:true, title:'Direct Technical & Conceptual Bank', blurb:'Short, direct questions on definitions, behaviours, defaults, navigation paths and features: the style of most of the real exam.',
+   bp:[36,12,12,36,36,20,20,18,10], fullMin:340, mock:[13,4,4,13,13,7,7,7,2], parts:['4a','4b'], files:'new_set4_conceptual_part1.js and new_set4_conceptual_part2.js'}
 ];
+const SET4_KEY = 'scip_l100_set4_v1';
+function setName(k){ return k===4?'Final Bank':'New Set '+k; }
 const SET_BP = [18,6,6,18,18,10,10,9,5];
 const SET_FULL_MIN = 170, SET_MOCK = 70, SET_MOCK_MIN = 120;
 const NS_KEY = 'scip_l100_newsets_v1';
-const SETQ = {1:[],2:[],3:[]};
+const SETQ = {1:[],2:[],3:[],4:[]};
 (function(){
   function rng(seed){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
   const src=window.NEWSETS||{};
   NEW_SETS.forEach(st=>{
-    (src[st.k]||[]).forEach((r,i)=>{
+    (st.parts?[].concat(...st.parts.map(p=>src[p]||[])):(src[st.k]||[])).forEach((r,i)=>{
       const id=st.k*10000+i+1, a0=Array.isArray(r.a)?r.a.slice():[r.a];
       const r2=rng(id*2654435761), idx=r.o.map((_,j)=>j);
-      for(let j=idx.length-1;j>0;j--){ const x=Math.floor(r2()*(j+1)); [idx[j],idx[x]]=[idx[x],idx[j]]; }
-      const q={id,set:st.k,s:r.m,t:r.multi?'multi':'single',multi:!!r.multi,q:r.q,
+      const tf=r.o.length===2;
+      if(!tf) for(let j=idx.length-1;j>0;j--){ const x=Math.floor(r2()*(j+1)); [idx[j],idx[x]]=[idx[x],idx[j]]; }
+      const q={id,set:st.k,s:r.m,t:r.multi?'multi':(tf?'tf':'single'),multi:!!r.multi,q:r.q,
         o:idx.map(j=>r.o[j]), w:idx.map(j=>r.w[j]), a:a0.map(old=>idx.indexOf(old)).sort((x,y)=>x-y),
         e:r.e, tip:r.tip, src:r.src};
       SETQ[st.k].push(q); BYID[id]=q;
@@ -1936,7 +1948,8 @@ const SETQ = {1:[],2:[],3:[]};
 })();
 function blankStore(){ return {stats:{},bm:[],mis:[],hist:[],exam:null}; }
 function loadNS(){ let n=null; try{ n=JSON.parse(localStorage.getItem(NS_KEY)||'null'); }catch(e){} n=n||{sets:{}}; n.sets=n.sets||{};
-  [1,2,3].forEach(k=>{ const t=n.sets[k]=n.sets[k]||blankStore(); t.stats=t.stats||{}; t.bm=t.bm||[]; t.mis=t.mis||[]; t.hist=t.hist||[]; }); return n; }
+  let s4=null; try{ s4=JSON.parse(localStorage.getItem(SET4_KEY)||'null'); }catch(e){} n.sets[4]=s4||n.sets[4];
+  [1,2,3,4].forEach(k=>{ const t=n.sets[k]=n.sets[k]||blankStore(); t.stats=t.stats||{}; t.bm=t.bm||[]; t.mis=t.mis||[]; t.hist=t.hist||[]; }); return n; }
 
 // ---------- persistence ----------
 function loadStore(){ try{ const s=JSON.parse(localStorage.getItem(LS_KEY)||'null'); if(s) return s; }catch(e){} return {stats:{},bm:[],mis:[],hist:[],exam:null,theme:null}; }
@@ -1946,7 +1959,7 @@ let ORIG = S;            // original 277-question progress (key scip_l100_v1)
 let NS = loadNS();       // new sets progress (key scip_l100_newsets_v1)
 // S always points at the ACTIVE store: ORIG on the dashboard/original modes, NS.sets[k] inside New Set k.
 function useStore(k){ S = k ? NS.sets[k] : ORIG; App.ctx = k||0; }
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(ORIG)); localStorage.setItem(NS_KEY, JSON.stringify(NS)); }catch(e){} }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(ORIG)); localStorage.setItem(NS_KEY, JSON.stringify({sets:{1:NS.sets[1],2:NS.sets[2],3:NS.sets[3]}})); localStorage.setItem(SET4_KEY, JSON.stringify(NS.sets[4])); }catch(e){} }
 
 // ---------- helpers ----------
 const $ = s=>document.querySelector(s);
@@ -1975,7 +1988,7 @@ function isMulti(q){ return q.multi===true || q.a.length>1; }
 
 // ---------- rendering pieces ----------
 function badges(q,num,total){
-  return `<div class="qmeta">${q.set?`<span class="tag nset">New Set ${q.set}</span>`:''}<span class="tag sec">S${q.s} · ${esc(SECTIONS[q.s-1].name)}</span><span class="tag t-${q.t}">${TYPE_LABEL[q.t]}</span>${q.src==='bank'?'<span class="tag src" title="This item comes from the reference question bank and is not covered in the L100 Lecture/Lab manuals. Verify in Saviynt documentation.">Reference-bank item · verify</span>':''}<span class="tag">Q ${num} / ${total}</span><span class="tag">#${q.id}</span></div>`;
+  return `<div class="qmeta">${q.set?`<span class="tag nset">${setName(q.set)}</span>`:''}<span class="tag sec">S${q.s} · ${esc(SECTIONS[q.s-1].name)}</span><span class="tag t-${q.t}">${TYPE_LABEL[q.t]}</span>${q.src==='bank'?'<span class="tag src" title="This item comes from the reference question bank and is not covered in the L100 Lecture/Lab manuals. Verify in Saviynt documentation.">Reference-bank item · verify</span>':''}<span class="tag">Q ${num} / ${total}</span><span class="tag">#${q.id}</span></div>`;
 }
 function optionsHTML(q,sel,reveal,locked){
   const multi=isMulti(q);
@@ -2021,7 +2034,7 @@ const App = {
     const byType={}; QB.forEach(q=>byType[q.t]=(byType[q.t]||0)+1);
     $('#view').innerHTML = `
       <h1>Dashboard</h1>
-      <p class="muted">${total} original questions across the 9 SCIP blueprint sections (plus ${SETQ[1].length+SETQ[2].length+SETQ[3].length} in the three New Sets further down) · ${Object.entries(byType).map(([k,v])=>`${TYPE_LABEL[k]}: ${v}`).join(' · ')} · You have attempted ${seenAll} of ${total}.</p>
+      <p class="muted">${total} original questions across the 9 SCIP blueprint sections (plus ${SETQ[1].length+SETQ[2].length+SETQ[3].length} in the three New Sets and ${SETQ[4].length} in the Final Section further down) · ${Object.entries(byType).map(([k,v])=>`${TYPE_LABEL[k]}: ${v}`).join(' · ')} · You have attempted ${seenAll} of ${total}.</p>
       ${ex?`<div class="notice" style="margin:10px 0">You have an exam in progress (${Object.keys(ex.ans).length}/${ex.ids.length} answered, ${fmt(ex.end/1000-Date.now()/1000)} left). <button class="btn sm primary" onclick="App.resumeExam()">Resume exam</button> <button class="btn sm" onclick="App.abandonExam()">Discard</button></div>`:''}
       <h2>Choose a mode</h2>
       <div class="grid g3m">
@@ -2181,7 +2194,7 @@ const App = {
     const answered=Object.keys(ex.ans).filter(k=>ex.ans[k]&&ex.ans[k].length).length, flagged=Object.keys(ex.flags).filter(k=>ex.flags[k]).length;
     const y=window.scrollY;
     $('#view').innerHTML=`
-      <div class="row" style="justify-content:space-between"><div><h1 style="margin-bottom:0">⏱ ${ex.set?`New Set ${ex.set} · ${ex.kind==='full'?'Full 100-Question Exam':'70-Question Blueprint Mock'}`:'SCIP Exam Simulator'}</h1><div class="muted">Answered ${answered}/${ex.ids.length} · Flagged ${flagged} · Answers are hidden until you submit</div></div></div>
+      <div class="row" style="justify-content:space-between"><div><h1 style="margin-bottom:0">⏱ ${ex.set?`${setName(ex.set)} · ${ex.kind==='full'?(ex.set===4?'Full '+ex.ids.length+'-Question Conceptual Drill':'Full 100-Question Exam'):(ex.set===4?'70-Question Weighted Direct-Concept Mock':'70-Question Blueprint Mock')}`:'SCIP Exam Simulator'}</h1><div class="muted">Answered ${answered}/${ex.ids.length} · Flagged ${flagged} · Answers are hidden until you submit</div></div></div>
       <div class="qwrap" style="margin-top:12px">
         <div class="card">
           ${badges(q,this.idx+1,ex.ids.length)}
@@ -2227,7 +2240,7 @@ const App = {
     const wrongIds=ex.ids.filter(id=>!isCorrect(BYID[id],ex.ans[id]));
     const shown=wrongIds.filter(id=>!filterSec||BYID[id].s===filterSec);
     $('#view').innerHTML=`
-      <h1>Exam score report${ex.set?` · New Set ${ex.set} (${ex.kind==='full'?'Full 100':'70-Q Mock'})`:''}</h1>
+      <h1>Exam score report${ex.set?` · ${setName(ex.set)} (${ex.kind==='full'?'Full '+ex.ids.length:'70-Q Mock'})`:''}</h1>
       ${r.auto?'<div class="notice">Time expired. The exam was submitted automatically.</div>':''}
       <div class="grid g3m" style="margin-top:12px">
         <div class="card"><div class="muted">Overall score</div><div class="big ${r.pct>=PASS?'pass':'fail'}">${r.pct}%</div><div style="margin-top:6px;font-weight:700" class="${r.pct>=PASS?'pass':'fail'}">${r.pct>=PASS?'PASS':'FAIL'} <span class="muted" style="font-weight:400">(pass mark ${PASS}%)</span></div></div>
@@ -2254,6 +2267,7 @@ const App = {
       multi:qs.filter(q=>q.multi).length};
   },
   setSectionHTML(st){
+    if(st.final) return this.finalSectionHTML(st);
     const k=st.k, n=SETQ[k].length, x=this.setStats(k), ex=NS.sets[k].exam&&!NS.sets[k].exam.done?NS.sets[k].exam:null;
     const pct=n?Math.round(x.seen/n*100):0;
     if(!n) return `<section class="nset-sec s${k}"><span class="nset-badge">NEW SET ${k}</span><h2>New Questions — Set ${k}: ${esc(st.title)} (100 Qs)</h2><div class="notice">new_set${k}.js was not found. Keep new_set1.js, new_set2.js and new_set3.js in the same folder as this HTML file.</div></section>`;
@@ -2275,35 +2289,58 @@ const App = {
         <div class="mn">${s.id}. ${esc(s.name)}</div><div class="mc">${p.total} Qs · ${p.seen} attempted · ${p.att?Math.round(p.cor/p.att*100)+'% acc':'— acc'}</div></div>`;}).join('')}</div>
     </section>`;
   },
+  finalSectionHTML(st){
+    const k=st.k, n=SETQ[k].length, x=this.setStats(k), ex=NS.sets[k].exam&&!NS.sets[k].exam.done?NS.sets[k].exam:null;
+    const pct=n?Math.round(x.seen/n*100):0, tf=SETQ[k].filter(q=>q.t==='tf').length;
+    const head=`<div class="nset-divider">Final Section</div>`;
+    if(!n) return head+`<section class="nset-sec s4"><span class="nset-badge">FINAL SECTION</span><h2>Final Section — Direct Technical &amp; Conceptual Bank (200 Questions)</h2><div class="notice">${st.files} were not found. Keep them in the same folder as this HTML file.</div></section>`;
+    return head+`<section class="nset-sec s4" id="nset4">
+      <div class="nset-head"><div style="flex:1;min-width:0"><div class="final-badges"><span class="nset-badge">60–70% EXAM WEIGHT • DIRECT CONCEPTUAL • ZERO DUPLICATES</span></div>
+        <h2>Final Section — Direct Technical &amp; Conceptual Bank (${n} Questions)</h2>
+        <div class="muted" style="font-size:13.5px">${esc(st.blurb)} ${n-x.multi-tf} single-choice, ${x.multi} "Select all that apply" (all-or-nothing) and ${tf} True / False.</div></div></div>
+      <div class="stats"><span>Attempted <b>${x.seen}/${n}</b></span><span>Accuracy <b>${x.acc===null?'—':x.acc+'%'}</b></span><span>Mistakes <b>${x.mis}</b></span><span>Bookmarked <b>${x.bm}</b></span><span>Last exam <b>${x.last?x.last.pct+'%':'—'}</b></span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${ex?`<div class="notice" style="margin-top:10px">Final Bank exam in progress (${Object.keys(ex.ans).length}/${ex.ids.length} answered, ${fmt(ex.end/1000-Date.now()/1000)} left). <button class="btn sm primary" onclick="App.resumeSet(4)">Resume</button> <button class="btn sm" onclick="App.discardSet(4)">Discard</button></div>`:''}
+      <div class="actions">
+        <button class="btn sa" onclick="App.startSetExam(4,'full')">▶ Start Full ${n}-Question Conceptual Drill <span style="opacity:.8">(${st.fullMin} min)</span></button>
+        <button class="btn" onclick="App.startSetExam(4,'mock')">⏱ 70-Question Weighted Direct-Concept Mock</button>
+        <button class="btn" onclick="App.startSetPractice(4,0)">🎯 Practice all ${n} (instant feedback)</button>
+        <button class="btn" onclick="App.startSetDrill(4)" ${x.mis+x.bm?'':'disabled'}>🔁 Drill mistakes & bookmarks</button>
+        <div class="spacer"></div><button class="btn sm danger" onclick="App.resetSet(4)">Reset Final Bank</button>
+      </div>
+      <div class="g9">${SECTIONS.map(s=>{const p=x.per[s.id]; return `<div class="mcard" onclick="App.startSetPractice(4,${s.id})" title="Practice the ${p.total} Final Bank questions for this module">
+        <div class="mn">${s.id}. ${esc(s.name)}</div><div class="mc">${p.total} Qs · ${p.seen} attempted · ${p.att?Math.round(p.cor/p.att*100)+'% acc':'— acc'}</div></div>`;}).join('')}</div>
+    </section>`;
+  },
   startSetPractice(k,m){
     useStore(k);
     const qs=SETQ[k].filter(q=>!m||q.s===m);
     if(!qs.length){ toast('No questions here'); useStore(0); return; }
     this.mode='practice'; this.filt.instant=true; this.list=shuffle(qs).map(q=>q.id); this.idx=0; this.ans={}; this.checked={};
-    this.title=`New Set ${k} · `+(m?`M${m} · ${SECTIONS[m-1].name}`:'All modules'); this.renderQ();
+    this.title=`${setName(k)} · `+(m?`M${m} · ${SECTIONS[m-1].name}`:'All modules'); this.renderQ();
   },
-  startSetDrill(k){ useStore(k); this.startDrill('all'); if(this.mode==='drill'){ this.title=`New Set ${k} · Mistakes & Bookmarks`; this.renderQ(); } else useStore(0); },
+  startSetDrill(k){ useStore(k); this.startDrill('all'); if(this.mode==='drill'){ this.title=`${setName(k)} · Mistakes & Bookmarks`; this.renderQ(); } else useStore(0); },
   startSetExam(k,kind){
     useStore(k);
-    if(S.exam && !S.exam.done && !confirm(`Discard the Set ${k} exam in progress and start a new one?`)){ if(this.mode!=='report') useStore(0); return; }
-    const pool=SETQ[k]; let ids;
+    if(S.exam && !S.exam.done && !confirm(`Discard the ${setName(k)} exam in progress and start a new one?`)){ if(this.mode!=='report') useStore(0); return; }
+    const st=NEW_SETS.find(z=>z.k===k), BP=st.mock||SET_BP; const pool=SETQ[k]; let ids;
     if(kind==='full'){ ids=shuffle(pool.map(q=>q.id)); }
     else {
-      const W=SET_BP.reduce((a,b)=>a+b,0), raw=SET_BP.map(w=>w*SET_MOCK/W), quota=raw.map(Math.floor);
+      const W=BP.reduce((a,b)=>a+b,0), raw=BP.map(w=>w*SET_MOCK/W), quota=raw.map(Math.floor);
       let left=SET_MOCK-quota.reduce((a,b)=>a+b,0);
-      raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]||SET_BP[b[1]]-SET_BP[a[1]]).forEach(([,i])=>{ if(left>0){quota[i]++;left--;} });
+      raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]||BP[b[1]]-BP[a[1]]).forEach(([,i])=>{ if(left>0){quota[i]++;left--;} });
       ids=[]; SECTIONS.forEach((s,i)=>{ ids=ids.concat(shuffle(pool.filter(q=>q.s===s.id)).slice(0,quota[i]).map(q=>q.id)); });
       if(ids.length<SET_MOCK) ids=ids.concat(shuffle(pool.filter(q=>!ids.includes(q.id))).slice(0,SET_MOCK-ids.length).map(q=>q.id));
       ids=shuffle(ids);
     }
     if(!ids.length){ toast('This set has no questions loaded'); useStore(0); return; }
-    const mins=kind==='full'?SET_FULL_MIN:SET_MOCK_MIN;
+    const mins=kind==='full'?(st.fullMin||SET_FULL_MIN):SET_MOCK_MIN;
     S.exam={ids,ans:{},flags:{},start:Date.now(),end:Date.now()+mins*60000,idx:0,done:false,mins,kind,set:k}; save();
     this.resumeExam();
   },
   resumeSet(k){ useStore(k); this.resumeExam(); },
-  discardSet(k){ if(confirm(`Discard the Set ${k} exam in progress?`)){ NS.sets[k].exam=null; save(); this.home(); } },
-  resetSet(k){ if(confirm(`Erase stats, mistakes, bookmarks and exam history for New Set ${k} only? The original questions and the other sets are not touched.`)){ NS.sets[k]=blankStore(); save(); this.home(); toast(`Set ${k} progress reset`); } },
+  discardSet(k){ if(confirm(`Discard the ${setName(k)} exam in progress?`)){ NS.sets[k].exam=null; save(); this.home(); } },
+  resetSet(k){ if(confirm(`Erase stats, mistakes, bookmarks and exam history for ${setName(k)} only? The original questions and the other sets are not touched.`)){ NS.sets[k]=blankStore(); save(); this.home(); toast(`${setName(k)} progress reset`); } },
 
   // ---------------- keyboard ----------------
   key(e){
