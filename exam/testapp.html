@@ -162,6 +162,26 @@ label.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;user-sel
 .tipbox{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--warn-soft);color:var(--text);border:1px dashed var(--warn);font-size:14px}
 .tipbox b{color:var(--warn)}
 @media (max-width:560px){.wrap{padding:12px 16px}.big{font-size:36px}.nav-grid{grid-template-columns:repeat(7,1fr)}h1{font-size:21px}}
+/* ===== Auto-save, resume & sync (added 2026-12) ===== */
+.final-badges .nset-badge{white-space:normal;line-height:1.35}
+.syncbar{display:inline-flex;gap:6px;align-items:center}
+.resume-banner{border:2px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.resume-banner h3{margin:0 0 6px;color:var(--accent)}
+.resume-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--border);font-size:14px}
+.resume-item:first-of-type{border-top:0}
+.resume-item .ri-t{flex:1;min-width:200px}
+.cbadge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;margin-top:6px;border:1px solid var(--border);color:var(--muted);background:var(--surface2)}
+.cbadge.done{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.cbadge.prog{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.modal-bg{position:fixed;inset:0;background:rgba(10,14,24,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
+.modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;max-width:560px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal h2{margin:0 0 4px}
+.modal h3{margin:16px 0 6px}
+.modal textarea{width:100%;min-height:96px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface2);color:var(--text);word-break:break-all;resize:vertical}
+.modal .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.modal .sect{border-top:1px solid var(--border);margin-top:14px;padding-top:4px}
+.modal input[type=file]{font-size:13px;max-width:100%}
+@media (max-width:560px){.syncbar .btn{padding:5px 8px}.brand small{display:none}.modal .actions .btn{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -169,6 +189,7 @@ label.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;user-sel
   <div class="brand" onclick="App.home()">SCIP L100 Exam Prep<small>Saviynt Certified IGA Professional · SAVIGA-C01</small></div>
   <div class="spacer"></div>
   <span id="hdrTimer" class="timer hide"></span>
+  <span class="syncbar"><button class="btn sm" id="bkBtn" onclick="Sync.open('backup')" title="Copy a sync code or download a .json backup of your progress">⇪ Backup</button><button class="btn sm" id="rsBtn" onclick="Sync.open('restore')" title="Restore progress from a sync code or .json file">⇩ Restore</button></span>
   <button class="btn sm" id="themeBtn" onclick="App.toggleTheme()" title="Toggle theme">◐ Theme</button>
   <button class="btn sm" onclick="App.home()">Dashboard</button>
 </div></header>
@@ -2035,7 +2056,7 @@ const App = {
     $('#view').innerHTML = `
       <h1>Dashboard</h1>
       <p class="muted">${total} original questions across the 9 SCIP blueprint sections (plus ${SETQ[1].length+SETQ[2].length+SETQ[3].length} in the three New Sets and ${SETQ[4].length} in the Final Section further down) · ${Object.entries(byType).map(([k,v])=>`${TYPE_LABEL[k]}: ${v}`).join(' · ')} · You have attempted ${seenAll} of ${total}.</p>
-      ${ex?`<div class="notice" style="margin:10px 0">You have an exam in progress (${Object.keys(ex.ans).length}/${ex.ids.length} answered, ${fmt(ex.end/1000-Date.now()/1000)} left). <button class="btn sm primary" onclick="App.resumeExam()">Resume exam</button> <button class="btn sm" onclick="App.abandonExam()">Discard</button></div>`:''}
+      ${resumeBannerHTML()}
       <h2>Choose a mode</h2>
       <div class="grid g3m">
         <div class="card mode-card"><h3>🎯 Mode A · Section Mastery</h3><p class="muted">Practice one section or all, filter by question type, with optional instant feedback after "Check Answer".</p>
@@ -2054,7 +2075,7 @@ const App = {
         <div class="card click" onclick="App.filt.sec=${s.id};App.filt.type='all';App.startPractice(true)">
           <div class="sec-head"><span class="sec-num">${s.id}</span><div><h3>${esc(s.name)}</h3><div class="muted" style="font-size:12.5px">${esc(s.topics)}</div></div></div>
           <div class="stats"><span>Weight <b>${s.w}/70</b> (${Math.round(s.w/70*100)}%)</span><span>Questions <b>${st.total}</b></span><span>Accuracy <b>${st.acc===null?'—':st.acc+'%'}</b></span></div>
-          <div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">${st.seen}/${st.total} attempted (${pct}%)</div>
+          <div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:12px;margin-top:4px">${st.seen}/${st.total} attempted (${pct}%)</div>${compBadge(st.seen,st.total,st.acc)}
         </div>`;}).join('')}</div>
       ${last.length?`<h2>Recent exam attempts</h2><div class="card tablewrap"><table><tr><th>Date</th><th>Score</th><th>Result</th><th>Time</th></tr>${last.map(h=>`<tr><td>${new Date(h.at).toLocaleString()}</td><td>${h.pct}%</td><td class="${h.pct>=PASS?'pass':'fail'}">${h.pct>=PASS?'PASS':'FAIL'}</td><td>${fmt(h.secs)}</td></tr>`).join('')}</table></div>`:''}
       <div class="nset-divider">New question banks · 300 questions · separate progress</div>
@@ -2063,7 +2084,7 @@ const App = {
       <div class="card muted" style="font-size:13.5px">
         Every item is written against the Saviynt IGA L100 Lecture and Lab manuals; each explanation cites the module or lab step it comes from. A few items marked <span class="tag src">Reference-bank item · verify</span> are exam-style facts that appear only in the reference question banks, not in the manuals, so confirm them in Saviynt documentation. Where the manuals and a reference bank disagree, the answer follows the manual and the explanation says so.<br><br>
         Keyboard: <span class="kbd">1</span>–<span class="kbd">5</span> select option · <span class="kbd">Enter</span> check / next · <span class="kbd">←</span> <span class="kbd">→</span> navigate · <span class="kbd">B</span> bookmark · <span class="kbd">F</span> flag (exam).<br><br>
-        Progress is stored in this browser only. <button class="btn sm danger" onclick="App.reset()">Reset all progress</button>
+        Progress saves automatically in this browser after every click. Use <b>⇪ Backup</b> / <b>⇩ Restore</b> at the top to move it to another device. <button class="btn sm danger" onclick="App.reset()">Reset original-bank progress</button> <button class="btn sm danger" onclick="Sync.resetAll()">Reset ALL progress</button>
       </div>`;
   },
   reset(){ if(confirm('Erase all stats, mistakes, bookmarks and exam history?')){ ORIG=S={stats:{},bm:[],mis:[],hist:[],exam:null,theme:ORIG.theme}; save(); this.home(); toast('Progress reset'); } },
@@ -2109,6 +2130,7 @@ const App = {
         </div>
       </div>`;
     this.bindOpts(q,done);
+    saveSession();
   },
   bindOpts(q,locked){
     if(locked) return;
@@ -2126,6 +2148,7 @@ const App = {
     if(sel.length) this.ans[id]=sel; else delete this.ans[id];
     if(this.mode==='exam'){ if(sel.length) S.exam.ans[id]=sel; else delete S.exam.ans[id]; save(); this.renderExam(true); return; }
     document.querySelectorAll('#opts .opt').forEach(el=>{ const on=sel.includes(+el.dataset.i); el.classList.toggle('sel',on); el.querySelector('input').checked=on; });
+    saveSession();
     const c=document.getElementById('clrSel'); if(c) c.disabled=!sel.length;
   },
   clearSel(){ const id=this.list[this.idx]; if(this.checked[id]) return; this.setSel(BYID[id],[]); 
@@ -2143,6 +2166,7 @@ const App = {
   },
   toggleBm(id){ const i=S.bm.indexOf(id); if(i>=0){S.bm.splice(i,1);toast('Bookmark removed');} else {S.bm.push(id);toast('Bookmarked');} save(); if(this.mode==='exam') this.renderExam(true); else this.renderQ(); },
   finishPractice(){
+    clearSession();
     const ids=Object.keys(this.checked).map(Number);
     if(!ids.length){ this.home(); return; }
     const wrong=ids.filter(i=>!isCorrect(BYID[i],this.ans[i]));
@@ -2286,7 +2310,7 @@ const App = {
         <div class="spacer"></div><button class="btn sm danger" onclick="App.resetSet(${k})">Reset Set ${k}</button>
       </div>
       <div class="g9">${SECTIONS.map(s=>{const p=x.per[s.id]; return `<div class="mcard" onclick="App.startSetPractice(${k},${s.id})" title="Practice the ${p.total} Set ${k} questions for this module">
-        <div class="mn">${s.id}. ${esc(s.name)}</div><div class="mc">${p.total} Qs · ${p.seen} attempted · ${p.att?Math.round(p.cor/p.att*100)+'% acc':'— acc'}</div></div>`;}).join('')}</div>
+        <div class="mn">${s.id}. ${esc(s.name)}</div><div class="mc">${p.total} Qs · ${p.seen} attempted · ${p.att?Math.round(p.cor/p.att*100)+'% acc':'— acc'}</div>${compBadge(p.seen,p.total,p.att?Math.round(p.cor/p.att*100):null)}</div>`;}).join('')}</div>
     </section>`;
   },
   finalSectionHTML(st){
@@ -2309,7 +2333,7 @@ const App = {
         <div class="spacer"></div><button class="btn sm danger" onclick="App.resetSet(4)">Reset Final Bank</button>
       </div>
       <div class="g9">${SECTIONS.map(s=>{const p=x.per[s.id]; return `<div class="mcard" onclick="App.startSetPractice(4,${s.id})" title="Practice the ${p.total} Final Bank questions for this module">
-        <div class="mn">${s.id}. ${esc(s.name)}</div><div class="mc">${p.total} Qs · ${p.seen} attempted · ${p.att?Math.round(p.cor/p.att*100)+'% acc':'— acc'}</div></div>`;}).join('')}</div>
+        <div class="mn">${s.id}. ${esc(s.name)}</div><div class="mc">${p.total} Qs · ${p.seen} attempted · ${p.att?Math.round(p.cor/p.att*100)+'% acc':'— acc'}</div>${compBadge(p.seen,p.total,p.att?Math.round(p.cor/p.att*100):null)}</div>`;}).join('')}</div>
     </section>`;
   },
   startSetPractice(k,m){
@@ -2344,6 +2368,7 @@ const App = {
 
   // ---------------- keyboard ----------------
   key(e){
+    if(Sync.isOpen()){ if(e.key==='Escape') Sync.close(); return; }
     if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName) && e.key!=='Enter') { if(document.activeElement.type!=='checkbox'&&document.activeElement.type!=='radio') return; }
     if(this.mode!=='practice'&&this.mode!=='drill'&&this.mode!=='exam') return;
     const id=this.list[this.idx], q=BYID[id];
@@ -2355,6 +2380,168 @@ const App = {
     else if((e.key==='f'||e.key==='F')&&this.mode==='exam'){ this.toggleFlag(); }
   }
 };
+// ===================== AUTO-SAVE, RESUME & CROSS-DEVICE SYNC (added 2026-12) =====================
+// In-progress practice / drill sessions are saved under their own key; exams already live inside each store.
+const SESSION_KEY = 'scip_l100_session_v1';
+const KEY_PREFIX = 'scip_l100_';
+function loadSession(){ try{ const s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null'); if(s&&Array.isArray(s.list)&&s.list.length) return s; }catch(e){} return null; }
+function saveSession(){
+  try{
+    if(App.mode!=='practice'&&App.mode!=='drill') return;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({mode:App.mode,ctx:App.ctx||0,list:App.list,idx:App.idx,ans:App.ans,checked:App.checked,title:App.title,instant:!!App.filt.instant,at:Date.now()}));
+  }catch(e){}
+}
+function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
+App.resumeSession = function(){
+  const s=loadSession(); if(!s){ toast('Nothing to resume'); return this.home(); }
+  const list=s.list.filter(i=>BYID[i]); if(!list.length){ clearSession(); toast('That session no longer matches the question bank'); return this.home(); }
+  useStore(s.ctx||0);
+  this.mode=s.mode; this.list=list; this.idx=Math.min(Math.max(0,s.idx|0),list.length-1);
+  this.ans=s.ans||{}; this.checked=s.checked||{}; this.title=s.title||'Practice'; this.filt.instant=s.instant!==false;
+  this.renderQ();
+};
+App.discardSession = function(){ if(confirm('Discard this unfinished practice session? Answers you already checked stay counted in your stats.')){ clearSession(); this.home(); } };
+
+function compBadge(seen,total,acc){
+  if(!total) return '';
+  if(seen>=total) return `<div><span class="cbadge done">✓ Completed${acc===null?'':' · '+acc+'%'}</span></div>`;
+  if(seen>0) return `<div><span class="cbadge prog">In progress · ${Math.round(seen/total*100)}% done${acc===null?'':' · '+acc+'%'}</span></div>`;
+  return `<div><span class="cbadge">Not started</span></div>`;
+}
+function resumeBannerHTML(){
+  const items=[];
+  const s=loadSession();
+  if(s){ const n=s.list.filter(i=>BYID[i]).length, a=Object.keys(s.checked||{}).length;
+    if(n) items.push(`<div class="resume-item"><span class="ri-t">${s.mode==='drill'?'🔁':'🎯'} <b>${esc(s.title||'Practice')}</b> · question ${Math.min((s.idx|0)+1,n)} of ${n} · ${a} answered · saved ${new Date(s.at).toLocaleString()}</span><button class="btn sm primary" onclick="App.resumeSession()">Resume</button><button class="btn sm" onclick="App.discardSession()">Discard</button></div>`); }
+  const exams=[[0,ORIG]].concat([1,2,3,4].map(k=>[k,NS.sets[k]]));
+  exams.forEach(([k,st])=>{ const ex=st&&st.exam; if(!ex||ex.done) return;
+    const left=ex.end/1000-Date.now()/1000, name=k?setName(k)+' exam':'SCIP Exam Simulator';
+    items.push(`<div class="resume-item"><span class="ri-t">⏱ <b>${esc(name)}</b> · ${Object.keys(ex.ans).length}/${ex.ids.length} answered · ${left>0?fmt(left)+' left':'time is up, open it to see your score'}</span><button class="btn sm primary" onclick="${k?`App.resumeSet(${k})`:'App.resumeExam()'}">Resume</button><button class="btn sm" onclick="${k?`App.discardSet(${k})`:'App.abandonExam()'}">Discard</button></div>`); });
+  if(!items.length) return '';
+  return `<div class="resume-banner" id="resumeBanner"><h3>▶ Resume In-Progress Quiz</h3>${items.join('')}</div>`;
+}
+
+// ---------- backup / restore ----------
+const Sync = {
+  el:null,
+  isOpen(){ return !!this.el; },
+  snapshot(){
+    save(); if(App.mode==='practice'||App.mode==='drill') saveSession();
+    const keys={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf(KEY_PREFIX)===0) keys[k]=localStorage.getItem(k); }
+    return {app:'scip-l100-exam',v:1,at:Date.now(),keys};
+  },
+  b64(bytes){ let s=''; for(let i=0;i<bytes.length;i+=0x8000) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); },
+  unb64(str){ str=str.replace(/-/g,'+').replace(/_/g,'/'); while(str.length%4) str+='='; const bin=atob(str), out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i); return out; },
+  async pipe(bytes,stream){ const r=new Blob([bytes]).stream().pipeThrough(stream); return new Uint8Array(await new Response(r).arrayBuffer()); },
+  async encode(obj){
+    const raw=new TextEncoder().encode(JSON.stringify(obj));
+    if(typeof CompressionStream==='function'){ try{ return 'L100Z1.'+this.b64(await this.pipe(raw,new CompressionStream('deflate-raw'))); }catch(e){} }
+    return 'L100J1.'+this.b64(raw);
+  },
+  async decode(text){
+    text=String(text||'').trim(); if(!text) throw new Error('Paste a sync code or choose a backup file first.');
+    let json;
+    if(text[0]==='{') json=text;
+    else { const m=text.replace(/\s+/g,'').match(/^L100([ZJ])1\.([A-Za-z0-9_-]+)$/); if(!m) throw new Error('That does not look like a sync code from this app.');
+      let bytes=this.unb64(m[2]);
+      if(m[1]==='Z'){ if(typeof DecompressionStream!=='function') throw new Error('This browser cannot read compressed codes. Use the .json backup file instead.'); bytes=await this.pipe(bytes,new DecompressionStream('deflate-raw')); }
+      json=new TextDecoder().decode(bytes); }
+    const o=JSON.parse(json);
+    if(!o||o.app!=='scip-l100-exam'||!o.keys||typeof o.keys!=='object') throw new Error('This backup is not from the SCIP L100 exam app.');
+    return o;
+  },
+  async copyText(t){
+    try{ if(navigator.clipboard&&window.isSecureContext){ await navigator.clipboard.writeText(t); return true; } }catch(e){}
+    try{ const ta=document.getElementById('syncOut'); if(ta){ ta.focus(); ta.select(); ta.setSelectionRange(0,t.length); return document.execCommand('copy'); } }catch(e){}
+    return false;
+  },
+  summary(o){ let n=0; try{ const st=[]; const k=o.keys; if(k[LS_KEY]) st.push(JSON.parse(k[LS_KEY])); if(k[NS_KEY]){ const s=JSON.parse(k[NS_KEY]).sets||{}; Object.values(s).forEach(x=>st.push(x)); } if(k[SET4_KEY]) st.push(JSON.parse(k[SET4_KEY]));
+      st.forEach(x=>{ if(x&&x.stats) n+=Object.values(x.stats).filter(v=>v&&v.n).length; }); }catch(e){} return n; },
+  open(tab){
+    this.close();
+    const bg=document.createElement('div'); bg.className='modal-bg'; bg.id='syncModal';
+    bg.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+      <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 id="syncTitle">Backup / Restore Progress</h2><div class="muted" style="font-size:13px">No login needed. Your progress moves as a code or a small file.</div></div><button class="btn sm" onclick="Sync.close()" aria-label="Close">✕</button></div>
+      <div class="sect" id="secBackup"><h3>1 · Copy sync code or download backup</h3>
+        <textarea id="syncOut" readonly placeholder="Building your sync code…"></textarea>
+        <div class="muted" id="syncInfo" style="font-size:12.5px"></div>
+        <div class="actions"><button class="btn primary" onclick="Sync.copyCode()">📋 Copy sync code</button><button class="btn" onclick="Sync.download()">⬇ Download .json backup</button></div></div>
+      <div class="sect" id="secRestore"><h3>2 · Restore on this device</h3>
+        <textarea id="syncIn" placeholder="Paste a sync code here (starts with L100Z1. or L100J1.)"></textarea>
+        <div class="row" style="margin-top:6px"><label class="muted" style="font-size:13px">…or choose a backup file: <input type="file" id="syncFile" accept=".json,application/json,text/plain"></label></div>
+        <div class="actions"><button class="btn primary" onclick="Sync.restore('merge')">Merge into this device</button><button class="btn" onclick="Sync.restore('replace')">Replace this device's progress</button></div>
+        <div class="muted" style="font-size:12.5px;margin-top:4px">Merge keeps everything on both devices (bookmarks, mistakes and exam history combined, each question keeps the record with more attempts). Replace makes this device an exact copy of the backup.</div></div>
+      <div class="sect"><h3>3 · Reset</h3><div class="actions"><button class="btn danger" onclick="Sync.resetAll()">Reset ALL progress on this device</button></div><div class="muted" style="font-size:12.5px;margin-top:4px">Download a backup first if you might want it back.</div></div>
+    </div>`;
+    bg.addEventListener('click',e=>{ if(e.target===bg) this.close(); });
+    document.body.appendChild(bg); this.el=bg; document.body.style.overflow='hidden';
+    document.getElementById('syncFile').addEventListener('change',ev=>{ const fl=ev.target.files&&ev.target.files[0]; if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ document.getElementById('syncIn').value=String(rd.result||''); toast('File loaded. Choose Merge or Replace.'); }; rd.readAsText(fl); });
+    this.build(tab==='backup');
+    const target=document.getElementById(tab==='restore'?'secRestore':'secBackup'); if(tab==='restore') target.scrollIntoView({block:'start'});
+  },
+  async build(autoCopy){
+    const o=this.snapshot(); this.last=o; const code=await this.encode(o); this.code=code;
+    const out=document.getElementById('syncOut'); if(!out) return; out.value=code;
+    document.getElementById('syncInfo').textContent=`${this.summary(o)} questions with progress · ${code.length.toLocaleString()} characters · made ${new Date(o.at).toLocaleString()}`;
+    if(autoCopy){ const ok=await this.copyText(code); toast(ok?'Sync code copied to clipboard':'Select the code and copy it'); }
+  },
+  async copyCode(){ if(!this.code) await this.build(false); const ok=await this.copyText(this.code); toast(ok?'Sync code copied to clipboard':'Select the code and copy it'); },
+  download(){
+    const o=this.snapshot(); const blob=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});
+    const d=new Date(), p=n=>String(n).padStart(2,'0');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`scip-l100-progress-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); toast('Backup file downloaded');
+  },
+  mergeStore(a,b){
+    a=a||{}; b=b||{}; const o=Object.assign({},a);
+    o.stats=Object.assign({},a.stats||{}); Object.entries(b.stats||{}).forEach(([id,v])=>{ const cur=o.stats[id]; if(!cur||((v&&v.n)||0)>(cur.n||0)) o.stats[id]=v; });
+    o.bm=[...new Set([...(a.bm||[]),...(b.bm||[])])]; o.mis=[...new Set([...(a.mis||[]),...(b.mis||[])])];
+    const seen={}; o.hist=[...(a.hist||[]),...(b.hist||[])].filter(h=>{ const k=h&&h.at+'|'+h.pct; if(!h||seen[k]) return false; seen[k]=1; return true; }).sort((x,y)=>x.at-y.at);
+    const ea=a.exam, eb=b.exam;
+    if(eb&&(!ea||(eb.start||0)>(ea.start||0)||((eb.start||0)===(ea.start||0)&&Object.keys(eb.ans||{}).length>Object.keys(ea.ans||{}).length))) o.exam=eb; else o.exam=ea||null;
+    if(a.theme===undefined&&b.theme!==undefined) o.theme=b.theme;
+    return o;
+  },
+  async restore(how){
+    let o; try{ o=await this.decode(document.getElementById('syncIn').value); }catch(e){ alert(e.message||'Could not read that backup.'); return; }
+    const n=this.summary(o), when=new Date(o.at).toLocaleString();
+    if(!confirm(`${how==='merge'?'Merge':'Replace'} progress from the backup made ${when} (${n} questions with progress)?${how==='replace'?'\nEverything currently saved on this device will be overwritten.':''}`)) return;
+    try{
+      const inc=o.keys, P=s=>{ try{ return JSON.parse(s); }catch(e){ return null; } };
+      if(how==='replace'){
+        const del=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf(KEY_PREFIX)===0) del.push(k); }
+        del.forEach(k=>localStorage.removeItem(k));
+        Object.entries(inc).forEach(([k,v])=>{ if(k.indexOf(KEY_PREFIX)===0&&typeof v==='string') localStorage.setItem(k,v); });
+      } else {
+        save();
+        Object.entries(inc).forEach(([k,v])=>{
+          if(k.indexOf(KEY_PREFIX)!==0||typeof v!=='string') return;
+          const cur=localStorage.getItem(k);
+          if(cur===null){ localStorage.setItem(k,v); return; }
+          if(k===LS_KEY||k===SET4_KEY){ localStorage.setItem(k,JSON.stringify(this.mergeStore(P(cur),P(v)))); }
+          else if(k===NS_KEY){ const A=(P(cur)||{}).sets||{}, B=(P(v)||{}).sets||{}, out={}; [...new Set([...Object.keys(A),...Object.keys(B)])].forEach(s=>out[s]=this.mergeStore(A[s],B[s])); localStorage.setItem(k,JSON.stringify({sets:out})); }
+          else if(k===SESSION_KEY){ const A=P(cur), B=P(v); if(!A||(B&&(B.at||0)>(A.at||0))) localStorage.setItem(k,v); }
+        });
+      }
+      sessionStorage.setItem('scip_sync_msg', how==='merge'?'Progress merged from backup':'Progress restored from backup');
+    }catch(e){ alert('Could not save the restored progress: '+(e.message||e)); return; }
+    this.reloading=true; App.stopTimer(); location.reload();
+  },
+  resetAll(){
+    if(!confirm('Erase ALL progress on this device: every question bank, bookmarks, mistakes, exam history and unfinished sessions?')) return;
+    if(!confirm('Are you sure? This cannot be undone unless you have a backup.')) return;
+    try{ const theme=ORIG.theme; const del=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf(KEY_PREFIX)===0) del.push(k); }
+      del.forEach(k=>localStorage.removeItem(k)); if(theme) localStorage.setItem(LS_KEY,JSON.stringify({stats:{},bm:[],mis:[],hist:[],exam:null,theme}));
+      sessionStorage.setItem('scip_sync_msg','All progress reset'); }catch(e){}
+    this.reloading=true; App.stopTimer(); location.reload();
+  },
+  close(){ if(this.el){ this.el.remove(); this.el=null; document.body.style.overflow=''; } }
+};
+// Save once more when the tab is hidden or closed (phones often kill background tabs).
+// Skipped while a restore/reset reloads the page, so stale in-memory progress cannot overwrite it.
+window.addEventListener('pagehide',()=>{ if(Sync.reloading) return; save(); saveSession(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&!Sync.reloading){ save(); saveSession(); } });
+window.addEventListener('load',()=>{ try{ const m=sessionStorage.getItem('scip_sync_msg'); if(m){ sessionStorage.removeItem('scip_sync_msg'); toast(m); } }catch(e){} });
 App.init();
 </script>
 </body>
